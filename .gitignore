@@ -1,0 +1,85 @@
+# ==========================================
+# SpineGPT - Git Ignore Configuration
+# ==========================================
+
+# Python virtual environments
+.venv/
+.venv-seg/
+venv/
+env/
+
+# Python compiled files
+__pycache__/
+*.py[cod]
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Medical imaging and research datasets
+/data/
+
+# Generated research and simulation outputs
+/outputs/
+/runs/
+
+# Medical imaging file formats
+*.nii
+*.nii.gz
+*.dcm
+*.dicom
+*.mha
+*.mhd
+*.nrrd
+
+# Generated geometry and mesh files
+*.stl
+*.msh
+*.vtk
+*.vtu
+
+# ANSYS generated files
+*.rst
+*.rth
+*.db
+*.esav
+*.full
+*.mntr
+*.DSP
+*.emat
+*.lock
+!uv.lock
+
+# Slurm generated logs
+slurm-*.out
+slurm-*.err
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+*_backup.py
+stage*_error.txt
+/None
+
+# Credentials and environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
