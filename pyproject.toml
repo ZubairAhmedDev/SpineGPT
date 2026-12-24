@@ -1,9 +1,10 @@
 [project]
 name = "spine-ct-lmg-comparison"
 version = "0.1.0"
-description = "Add your description here"
+description = "Patient-specific CT-to-FE spine modeling and biomechanical simulation pipeline"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+
 dependencies = [
     "gmsh>=4.15.2",
     "matplotlib>=3.11.0",
@@ -20,3 +21,12 @@ dependencies = [
 dev = [
     "pytest>=9.1.1",
 ]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["spinepipe", "spinepipe.*"]
+namespaces = false

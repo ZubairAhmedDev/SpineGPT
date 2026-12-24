@@ -393,137 +393,117 @@ def save_poor_element_locations(
     output_path: Path | str,
     *,
     render_stride: int = 20,
+    group_by: str | None = None,
 ) -> Path:
     """
-    Show low-quality tetrahedron centroids on the
-    original vertebral surface.
+    Visualize low-quality tetrahedron centroids on the original
+    vertebral surface, optionally grouping by a record field.
     """
 
-    stl_path = Path(
-        stl_path
-    )
-
-    output_path = Path(
-        output_path
-    )
+    stl_path = Path(stl_path)
+    output_path = Path(output_path)
 
     mesh = trimesh.load_mesh(
         stl_path,
         process=False,
     )
 
-    if not isinstance(
-        mesh,
-        trimesh.Trimesh,
-    ):
-        raise ValueError(
-            "Expected an STL triangle mesh."
-        )
+    if not isinstance(mesh, trimesh.Trimesh):
+        raise ValueError("Expected an STL triangle mesh.")
+
+    if render_stride < 1:
+        raise ValueError("render_stride must be at least 1.")
+
+    # Organize records before creating the figure.
+    groups: dict[str, list[dict[str, Any]]] = {}
+
+    if poor_elements:
+        if group_by is None:
+            groups["minSICN below threshold"] = poor_elements
+        else:
+            for item in poor_elements:
+                if group_by not in item:
+                    raise ValueError(
+                        f"Missing grouping field: {group_by}"
+                    )
+
+                label = str(item[group_by])
+                groups.setdefault(label, []).append(item)
 
     output_path.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    fig = plt.figure(
-        figsize=(10, 10)
-    )
+    fig = plt.figure(figsize=(10, 10))
 
-    ax = fig.add_subplot(
-        111,
-        projection="3d",
-    )
+    try:
+        ax = fig.add_subplot(
+            111,
+            projection="3d",
+        )
 
-    faces = mesh.faces[
-        ::render_stride
-    ]
+        faces = mesh.faces[::render_stride]
+        triangles = mesh.vertices[faces]
 
-    triangles = (
-        mesh.vertices[
-            faces
-        ]
-    )
-
-    collection = (
-        Poly3DCollection(
+        collection = Poly3DCollection(
             triangles,
             alpha=0.15,
             linewidths=0.05,
         )
-    )
 
-    ax.add_collection3d(
-        collection
-    )
+        ax.add_collection3d(collection)
 
-    if poor_elements:
-        points = np.asarray(
-            [
+        # Plot each group using its own legend entry.
+        for label, elements in groups.items():
+            points = np.asarray(
                 [
-                    item[
-                        "centroid_x_mm"
-                    ],
-                    item[
-                        "centroid_y_mm"
-                    ],
-                    item[
-                        "centroid_z_mm"
-                    ],
-                ]
-                for item
-                in poor_elements
-            ],
-            dtype=np.float64,
+                    [
+                        item["centroid_x_mm"],
+                        item["centroid_y_mm"],
+                        item["centroid_z_mm"],
+                    ]
+                    for item in elements
+                ],
+                dtype=np.float64,
+            )
+
+            ax.scatter(
+                points[:, 0],
+                points[:, 1],
+                points[:, 2],
+                s=12,
+                depthshade=False,
+                label=label,
+            )
+
+        if groups:
+            ax.legend()
+
+        _set_axes_equal(
+            ax,
+            mesh.bounds,
         )
 
-        ax.scatter(
-            points[:, 0],
-            points[:, 1],
-            points[:, 2],
-            s=12,
-            depthshade=False,
-            label=(
-                "minSICN below threshold"
-            ),
+        ax.set_xlabel("Physical X (mm)")
+        ax.set_ylabel("Physical Y (mm)")
+        ax.set_zlabel("Physical Z (mm)")
+        ax.set_title("L3 Low-Quality Tetrahedra Locations")
+
+        ax.view_init(
+            elev=15,
+            azim=-70,
         )
 
-        ax.legend()
+        fig.tight_layout()
+        fig.savefig(
+            output_path,
+            dpi=180,
+            bbox_inches="tight",
+        )
 
-    _set_axes_equal(
-        ax,
-        mesh.bounds,
-    )
-
-    ax.set_xlabel(
-        "Physical X (mm)"
-    )
-
-    ax.set_ylabel(
-        "Physical Y (mm)"
-    )
-
-    ax.set_zlabel(
-        "Physical Z (mm)"
-    )
-
-    ax.set_title(
-        "L3 Low-Quality Tetrahedra Locations"
-    )
-
-    ax.view_init(
-        elev=15,
-        azim=-70,
-    )
-
-    fig.tight_layout()
-
-    fig.savefig(
-        output_path,
-        dpi=180,
-        bbox_inches="tight",
-    )
-
-    plt.close(fig)
+    finally:
+        plt.close(fig)
 
     return output_path.resolve()
 
